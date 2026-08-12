@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutritional Insights Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // ===== CONFIGURATION =====
+        const API_BASE = 'https://dietfunc1786558649.azurewebsites.net/api';
+        
+        // ===== AUTHENTICATION =====
+        function checkAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+                return false;
+            }
+            return true;
+        }
+        
+        function getUserInfo() {
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                document.getElementById('userName').textContent = `Welcome, ${user.name || 'User'}`;
+            } catch(e) {
+                document.getElementById('userName').textContent = 'Welcome, User';
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        }
+        
+        async function fetchWithAuth(url, options = {}) {
+            const token = localStorage.getItem('authToken');
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    ...options.headers,
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (response.status === 401) {
+                logout();
+                throw new Error('Unauthorized');
+            }
+            return response;
+        }
+        
+        // ===== LOAD DATA =====
+        async function loadInsights() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/insights`);
+                const data = await response.json();
+                document.getElementById('totalRecipes').textContent = data.total_records || 0;
+                document.getElementById('dietTypes').textContent = data.diet_types || 0;
+                document.getElementById('lastUpdated').textContent = data.last_updated || 'N/A';
+                document.getElementById('status').textContent = '✅ Online';
+                document.getElementById('status').className = 'text-green-600 text-sm';
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('status').textContent = '⚠️ Error loading data';
+                document.getElementById('status').className = 'text-red-600 text-sm';
+            }
+        }
+        
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!checkAuth()) return;
+            getUserInfo();
+            loadInsights();
+        });
+    </script>
+</head>
+<body class="bg-gray-50">
+    <div class="bg-blue-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">🥗 Nutritional Insights</h1>
+            <div class="flex items-center gap-4">
+                <span id="userName" class="text-sm">Welcome, User</span>
+                <button onclick="logout()" class="bg-red-500 px-4 py-2 rounded hover:bg-red-600">Logout</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container mx-auto p-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white p-4 rounded shadow">
+                <p class="text-gray-500">Total Recipes</p>
+                <p class="text-3xl font-bold" id="totalRecipes">-</p>
+            </div>
+            <div class="bg-white p-4 rounded shadow">
+                <p class="text-gray-500">Diet Types</p>
+                <p class="text-3xl font-bold" id="dietTypes">-</p>
+            </div>
+            <div class="bg-white p-4 rounded shadow">
+                <p class="text-gray-500">Last Updated</p>
+                <p class="text-sm font-bold" id="lastUpdated">-</p>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded shadow">
+            <h2 class="text-xl font-bold">📊 Dashboard</h2>
+            <p class="mt-2">Welcome to your Nutritional Insights Dashboard!</p>
+            <p class="mt-2 text-sm" id="status">🔄 Loading...</p>
+        </div>
+    </div>
+</body>
+</html>
