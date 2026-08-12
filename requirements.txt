@@ -1,3 +1,9 @@
+<<<<<<< HEAD
 flask
 gunicorn
 EOF
+=======
+azure-functions
+pandas
+azure-storage-blob
+>>>>>>> 36fa376a22739fa4d7e0e0f9c4e57f7d7da05528
